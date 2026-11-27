@@ -124,7 +124,9 @@ public class MainActivity extends BaseActivity {
                     }
                 });
 
-
+        // EMULATOR TEST ONLY: skip waiting for the machine
+        getWindow().getDecorView().postDelayed(
+                () -> Router.getInstance().routeToHomeActivity().start(this), 3000);
         // set Check Update when boot up
         getModel().getPreferences().setCheckUpdateFlag(true);
     }

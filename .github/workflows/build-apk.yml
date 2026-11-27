@@ -1,0 +1,40 @@
+# Save in your fork as .github/workflows/build-apk.yml
+name: Build debug APK
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # Runs first: sdkmanager needs the runner's newer default Java
+      - name: Install Android SDK parts
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-28" "build-tools;28.0.3" \
+                  "ndk;22.1.7171670" "cmake;3.10.2.4988404"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      # Dummy Firebase config: lets the build run without a Firebase project
+      - name: Create placeholder Firebase config
+        run: |
+          sed -e 's/YOUR_MOBILESDK_APP_ID/1:000000000000:android:0000000000000000/' \
+              -e 's/YOUR_API_KEY/AIza00000000000000000000000000000000000/' \
+              -e 's/YOUR_PROJECT_NUMBER/000000000000/' \
+              -e 's/YOUR_PROJECT_ID/placeholder-project/g' \
+              fabscreen/google-services.json.example > fabscreen/google-services.json
+
+      - name: Build
+        run: ./gradlew :fabscreen:assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fabscreen-debug-apk
+          path: fabscreen/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
